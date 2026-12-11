@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Heart, Menu, Search, ShoppingBag, X } from 'lucide-react';
-import { useAuth, SignInButton, UserButton } from '@clerk/react';
+import { useAuth, useUser, SignInButton, UserButton } from '@clerk/react';
 import { useStore } from '../context/StoreContext';
 import { BrandMark } from './BrandMark';
 
@@ -16,9 +16,14 @@ const NAV_LINKS = [
 export const Navbar: React.FC = () => {
   const { cartItemCount, wishlist, setCartOpen, setSearchOpen } = useStore();
   const { isSignedIn } = useAuth();
+  const { user } = useUser();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+
+  const primaryEmail = user?.primaryEmailAddress?.emailAddress?.trim().toLowerCase() ?? '';
+  const allEmails = user?.emailAddresses?.map((e) => e.emailAddress.trim().toLowerCase()) ?? [];
+  const isAdmin = primaryEmail === 'praiseajiri17@gmail.com' || allEmails.includes('praiseajiri17@gmail.com');
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -49,7 +54,7 @@ export const Navbar: React.FC = () => {
             <BrandMark variant="full" size="md" />
           </Link>
 
-          {/* Zone 2: Horizontal Desktop Navigation (5 concise single-line links) */}
+          {/* Zone 2: Horizontal Desktop Navigation */}
           <nav
             className="hidden lg:flex items-center gap-8"
             aria-label="Primary Navigation"
@@ -79,6 +84,17 @@ export const Navbar: React.FC = () => {
                 )}
               </NavLink>
             ))}
+
+            {isAdmin && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `relative py-2 text-sm font-semibold tracking-wide whitespace-nowrap shrink-0 transition-colors duration-150 px-3 border border-[#C9A86A]/50 bg-[#C9A86A]/10 text-[#E2C994] hover:bg-[#C9A86A]/20`
+                }
+              >
+                Admin Console
+              </NavLink>
+            )}
           </nav>
 
           {/* Zone 3: Utility Action Group (Search, Wishlist, Shopping Bag + Mobile Menu Trigger) */}
@@ -180,6 +196,14 @@ export const Navbar: React.FC = () => {
                     <span>{item.label}</span>
                   </NavLink>
                 ))}
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    className="py-4 text-base font-semibold tracking-wide text-[#E2C994] flex items-center justify-between"
+                  >
+                    <span>Admin Console</span>
+                  </Link>
+                )}
                 <Link
                   to="/track-order"
                   className="py-4 text-base font-medium tracking-wide text-[#F5F2EC] hover:text-[#C9A86A]"

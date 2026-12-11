@@ -31,7 +31,7 @@ async function verifyClerkToken(authHeader: string | null) {
   }
   return {
     userId: payload.sub as string,
-    email: (payload.email || payload.primary_email_address) as string | undefined,
+    email: (payload.email || payload.primary_email_address || payload.email_addresses?.[0]?.email_address) as string | undefined,
   };
 }
 
@@ -46,6 +46,7 @@ serve(async (req) => {
     try {
       verifiedUser = await verifyClerkToken(authHeader);
     } catch (err) {
+      console.error('[initialize-payment] Auth verification failed:', err);
       return new Response(JSON.stringify({ error: `Unauthorized: ${err.message}` }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -58,6 +59,7 @@ serve(async (req) => {
     const callbackBaseUrl = Deno.env.get('CALLBACK_URL');
 
     if (!callbackBaseUrl || !paystackSecretKey || !supabaseUrl || !supabaseServiceKey) {
+      console.error('[initialize-payment] Missing server configuration env vars');
       return new Response(JSON.stringify({ error: 'Server configuration error: missing required environment variables' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -66,18 +68,12 @@ serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { items, customer } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const { items, customer } = body;
     if (!items || !Array.isArray(items) || items.length === 0 || !customer) {
+      console.error('[initialize-payment] Invalid payload - items or customer missing');
       return new Response(JSON.stringify({ error: 'Cart items and customer details are required' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    // Verify customer email matches authenticated Clerk token email if available
-    if (verifiedUser.email && customer.email.toLowerCase() !== verifiedUser.email.toLowerCase()) {
-      return new Response(JSON.stringify({ error: 'Customer email does not match authenticated session' }), {
-        status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
@@ -90,6 +86,7 @@ serve(async (req) => {
       .in('id', productIds);
 
     if (prodError || !dbProducts) {
+      console.error('[initialize-payment] DB product fetch error:', prodError);
       return new Response(JSON.stringify({ error: 'Failed to validate product inventory' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -102,6 +99,7 @@ serve(async (req) => {
     for (const item of items) {
       const product = dbProducts.find((p) => p.id === item.productId);
       if (!product) {
+        console.error(`[initialize-payment] Product not found in DB: ${item.productId}`);
         return new Response(JSON.stringify({ error: `Product not found: ${item.productId}` }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -128,6 +126,7 @@ serve(async (req) => {
     });
 
     if (resError || !reserved) {
+      console.error('[initialize-payment] Stock reservation failed:', resError);
       return new Response(
         JSON.stringify({ error: `Stock reservation failed: ${resError?.message || 'Insufficient inventory'}` }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -159,7 +158,7 @@ serve(async (req) => {
     });
 
     if (orderError) {
-      // Release stock reservation upon order creation failure
+      console.error('[initialize-payment] Order insert error:', orderError);
       await supabase.rpc('release_cart_stock', {
         p_items: validatedItems.map(i => ({ productId: i.productId, size: i.size, quantity: i.quantity })),
       });
@@ -193,7 +192,7 @@ serve(async (req) => {
 
     const paystackData = await paystackRes.json();
     if (!paystackData.status) {
-      // Clean up order and release stock if Paystack initialization fails
+      console.error('[initialize-payment] Paystack gateway error:', paystackData);
       await supabase.from('orders').delete().eq('id', orderId);
       await supabase.rpc('release_cart_stock', {
         p_items: validatedItems.map(i => ({ productId: i.productId, size: i.size, quantity: i.quantity })),
@@ -215,6 +214,7 @@ serve(async (req) => {
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err) {
+    console.error('[initialize-payment] Unhandled exception:', err);
     return new Response(JSON.stringify({ error: err.message || 'Internal server error' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

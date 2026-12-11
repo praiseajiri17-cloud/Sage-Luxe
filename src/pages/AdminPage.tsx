@@ -120,6 +120,7 @@ export const AdminPage: React.FC = () => {
     updateCategoryMeta,
     createCategory,
     deleteCategory,
+    syncAllProductsToSupabase,
   } = useStore();
 
   const { isLoaded: isAuthLoaded, isSignedIn, userId, getToken } = useAuth();
@@ -170,8 +171,13 @@ export const AdminPage: React.FC = () => {
       setIsAdmin(false);
       return;
     }
-    const email = user.primaryEmailAddress?.emailAddress?.toLowerCase();
-    const isTargetEmail = email === 'praiseajiri17@gmail.com';
+    const primaryEmail = user.primaryEmailAddress?.emailAddress?.trim().toLowerCase() ?? '';
+    const allEmails = user.emailAddresses?.map((e) => e.emailAddress.trim().toLowerCase()) ?? [];
+    const targetEmail = 'praiseajiri17@gmail.com';
+
+    console.log('[Sage Luxuries Admin Check] Logged-in user email addresses:', { primaryEmail, allEmails });
+
+    const isTargetEmail = primaryEmail === targetEmail || allEmails.includes(targetEmail);
 
     if (!isTargetEmail) {
       setIsAdmin(false);
@@ -937,6 +943,15 @@ export const AdminPage: React.FC = () => {
                       className="h-10 pl-9 pr-3 bg-[#131419] border border-white/12 text-xs focus:outline-none focus:border-[#C9A86A]"
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await syncAllProductsToSupabase();
+                    }}
+                    className="h-10 px-4 border border-[#C9A86A] text-[#C9A86A] hover:bg-[#C9A86A]/10 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <span>Sync Catalog to Supabase</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -1724,12 +1739,27 @@ export const AdminPage: React.FC = () => {
                 {notifications.map((n) => (
                   <div
                     key={n.id}
-                    className={`p-4 flex items-start justify-between gap-4 ${
+                    onClick={() => {
+                      markNotificationRead(n.id);
+                      if (n.orderId) {
+                        const found = orders.find((o) => o.id === n.orderId || o.orderNumber === n.orderId);
+                        if (found) {
+                          setSection('orders');
+                          setSelectedOrder(found);
+                        }
+                      } else if (n.type === 'order') {
+                        setSection('orders');
+                      }
+                    }}
+                    className={`p-4 flex items-start justify-between gap-4 cursor-pointer hover:bg-white/[0.04] transition-colors ${
                       n.read ? 'opacity-65' : 'bg-[#C9A86A]/[0.04]'
                     }`}
                   >
                     <div className="space-y-1">
-                      <p className="text-xs font-semibold text-[#F2EFE9]">{n.title}</p>
+                      <p className="text-xs font-semibold text-[#F2EFE9] flex items-center gap-2">
+                        <span>{n.title}</span>
+                        {n.orderId && <span className="text-[10px] text-[#C9A86A] underline">Click to Inspect Order</span>}
+                      </p>
                       <p className="text-xs text-[#A6A197]">{n.message}</p>
                       <p className="text-[11px] text-[#7D786F] tabular-nums">
                         {formatShortDate(n.createdAt)}
@@ -1738,7 +1768,10 @@ export const AdminPage: React.FC = () => {
                     {!n.read && (
                       <button
                         type="button"
-                        onClick={() => markNotificationRead(n.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          markNotificationRead(n.id);
+                        }}
                         className="text-xs text-[#C9A86A] hover:underline shrink-0"
                       >
                         Mark Read
