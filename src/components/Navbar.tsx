@@ -9,7 +9,9 @@ const NAV_LINKS = [
   { to: '/', label: 'Home' },
   { to: '/shop', label: 'Shop' },
   { to: '/collections', label: 'Collections' },
-  { to: '/about', label: 'About' },
+  { to: '/watches', label: 'Watches' },
+  { to: '/smartwatches', label: 'Smartwatches' },
+  { to: '/about', label: 'About Us' },
   { to: '/contact', label: 'Contact' },
 ];
 
@@ -48,10 +50,10 @@ export const Navbar: React.FC = () => {
           {/* Zone 1: Brand Mark (Single-line, clean, zero descriptor clutter) */}
           <Link
             to="/"
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] shrink-0"
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A86A] shrink-0 max-w-[190px] sm:max-w-none truncate"
             aria-label="SAGE LUXURIES Home"
           >
-            <BrandMark variant="full" size="md" />
+            <BrandMark variant="full" size="sm" />
           </Link>
 
           {/* Zone 2: Horizontal Desktop Navigation */}
@@ -187,6 +189,7 @@ export const Navbar: React.FC = () => {
                     key={item.to}
                     to={item.to}
                     end={item.to === '/'}
+                    onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
                       `py-4 text-base font-medium tracking-wide flex items-center justify-between ${
                         isActive ? 'text-[#C9A86A]' : 'text-[#F5F2EC]'
@@ -199,6 +202,7 @@ export const Navbar: React.FC = () => {
                 {isAdmin && (
                   <Link
                     to="/admin"
+                    onClick={() => setMobileMenuOpen(false)}
                     className="py-4 text-base font-semibold tracking-wide text-[#E2C994] flex items-center justify-between"
                   >
                     <span>Admin Console</span>
@@ -206,12 +210,14 @@ export const Navbar: React.FC = () => {
                 )}
                 <Link
                   to="/track-order"
+                  onClick={() => setMobileMenuOpen(false)}
                   className="py-4 text-base font-medium tracking-wide text-[#F5F2EC] hover:text-[#C9A86A]"
                 >
                   Track Order
                 </Link>
                 <Link
                   to="/wishlist"
+                  onClick={() => setMobileMenuOpen(false)}
                   className="py-4 text-base font-medium tracking-wide text-[#F5F2EC] hover:text-[#C9A86A] flex items-center justify-between"
                 >
                   <span>Wishlist</span>
@@ -222,7 +228,22 @@ export const Navbar: React.FC = () => {
               </nav>
             </div>
 
-            <div className="pt-6 border-t border-white/10 space-y-3">
+            <div className="pt-6 border-t border-white/10 space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-white/8">
+                <span className="text-xs uppercase tracking-wider text-[#9C978E]">Client Account</span>
+                {isSignedIn ? (
+                  <UserButton />
+                ) : (
+                  <SignInButton mode="modal">
+                    <button
+                      type="button"
+                      className="h-9 px-4 text-xs font-semibold text-[#C9A86A] border border-[#C9A86A]/40 hover:bg-[#C9A86A]/15 transition-colors"
+                    >
+                      Sign In
+                    </button>
+                  </SignInButton>
+                )}
+              </div>
               <p className="text-xs text-[#9C978E] leading-relaxed">
                 Benin City, Edo State, Nigeria
                 <br />

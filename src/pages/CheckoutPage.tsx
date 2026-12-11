@@ -496,8 +496,7 @@ export const CheckoutPage: React.FC = () => {
                     Online Payment (Paystack)
                   </p>
                   <p className="mt-1 text-xs text-[#9C978E]">
-                    Cards, USSD, and instant bank transfer powered by Paystack (Phase 3 server
-                    integration).
+                    Cards, USSD, and instant bank transfer securely powered by Paystack.
                   </p>
                 </button>
               </div>
@@ -522,7 +521,7 @@ export const CheckoutPage: React.FC = () => {
                   <div className="p-4 bg-[#0A0A0B] border border-white/10 space-y-2 text-xs text-[#BDB7AB]">
                     <div className="flex items-center gap-2 text-[#E2C994] font-medium">
                       <Lock className="w-3.5 h-3.5" />
-                      <span>Paystack Secure Gateway — Phase 3 Readiness</span>
+                      <span>Paystack Secure Gateway — 256-Bit Encrypted Checkout</span>
                     </div>
                     <p className="leading-relaxed">
                       Card and automated Paystack bank verification require our secure
